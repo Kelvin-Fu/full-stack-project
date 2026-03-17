@@ -1,13 +1,14 @@
 (() => {
+  require("dotenv").config();
   const fs = require("fs");
   const config = {};
   config.PORT = process.env.PORT || 8080;
   config.ROOT = `${__dirname}/../../views`;
   config.LOG_FILE = `${__dirname}/../logs/nodejs.log`;
-  config.API_WEATHER = "782d104ba73d6272f1a5945ee14fbdb6";
+  config.API_WEATHER = process.env.WEATHER_API_KEY || "";
   config.SALT_ROUNDS = 10;
   config.logFile = (request, logs) => {
-    log = {};
+    const log = {};
     log.date = new Date();
     log.url = request.url;
     log.method = request.method;

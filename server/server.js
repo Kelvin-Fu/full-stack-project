@@ -1,4 +1,5 @@
 (() => {
+  require("dotenv").config();
   const config = require(`${__dirname}/config/config`);
   const homeController = require(`${__dirname}/../controllers/homeController`);
   const memberController = require(`${__dirname}/../controllers/memberController`);
@@ -8,11 +9,11 @@
 
   app.use(
     session({
-      secret: "pineappleTree",
+      secret: process.env.SESSION_SECRET || "change-this-in-env",
       resave: false,
       saveUninitialized: true,
       cookie: { secure: false },
-    })
+    }),
   );
 
   app.use(express.json());

@@ -10,6 +10,7 @@
   const express = require("express");
   const memberController = express.Router();
   const axios = require("axios");
+  const OFFLINE_GUEST_MODE = process.env.OFFLINE_GUEST_MODE === "true";
 
   const getJSONData = async (url) => {
     try {
@@ -104,6 +105,14 @@
 
   memberController.post("/guestSignin", util.logRequest, async (req, res) => {
     console.log("\t|Inside guest signin");
+
+    // Allows demo access to the app when MongoDB is not available.
+    if (OFFLINE_GUEST_MODE) {
+      req.session.userId = "guest-local";
+      req.session.role = "guest";
+      return res.status(200).json({ success: { email: "guest", message: "Offline guest login successful" } });
+    }
+
     const { email, password } = req.body;
 
     //Specify db collention
@@ -188,6 +197,10 @@
   });
 
   memberController.get("/calendar", util.logRequest, async (req, res, next) => {
+    if (req.session.role == "guest") {
+      return res.status(200).json([]);
+    }
+
     if (req.session.role != "guest") {
       if (req.session.userId) {
         let collection = client.db().collection(req.session.userId);
@@ -229,7 +242,7 @@
 
   memberController.get("/checkList", util.logRequest, async (req, res, next) => {
     if (req.session.role == "guest") {
-      res.status(200).json({ error: { message: "failed to get events" } });
+      return res.status(200).json([]);
     }
     if (req.session.role != "guest") {
       if (req.session.userId) {
@@ -276,7 +289,7 @@
 
   memberController.get("/notes", util.logRequest, async (req, res, next) => {
     if (req.session.role == "guest") {
-      res.status(200).json({ error: { message: "failed to get events" } });
+      return res.status(200).json([]);
     }
     if (req.session.role != "guest") {
       if (req.session.userId) {
@@ -340,6 +353,10 @@
   });
 
   memberController.get("/budget", util.logRequest, async (req, res, next) => {
+    if (req.session.role == "guest") {
+      return res.status(200).json([]);
+    }
+
     if (req.session.role != "guest") {
       if (req.session.userId) {
         let collection = client.db().collection(req.session.userId);

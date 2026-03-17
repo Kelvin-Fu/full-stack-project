@@ -10,12 +10,20 @@
   //-------------------------------------------------------------------------
   //----------------------------------------------------------------
 
+  const redactUri = (uri) => uri.replace(/:\/\/([^:]+):([^@]+)@/, "://$1:****@");
+
   const getMongoClient = (local = true) => {
-    let uri = `mongodb+srv://${connection.USERNAME}:${connection.PASSOWRD}@${connection.SERVER}/${connection.DATABASE}?retryWrites=true&w=majority`;
-    if (local) {
-      uri = `mongodb://127.0.0.1:27017/${connection.DATABASE}`;
+    const localUri = process.env.MONGODB_LOCAL_URI || `mongodb://127.0.0.1:27017/${connection.DATABASE}`;
+    const remoteUri = process.env.MONGODB_URI || `mongodb+srv://${connection.USERNAME}:${connection.PASSWORD}@${connection.SERVER}/${connection.DATABASE}?retryWrites=true&w=majority`;
+
+    let uri = local ? localUri : remoteUri;
+
+    // If remote configuration is missing, safely fall back to local.
+    if (!local && (!connection.SERVER || !connection.USERNAME || !connection.PASSWORD) && !process.env.MONGODB_URI) {
+      uri = localUri;
     }
-    console.log(`Connection String<<${uri}`);
+
+    console.log(`Connection String<<${redactUri(uri)}`);
     if (!mongoClient) {
       mongoClient = new MongoClient(uri);
     }
@@ -75,7 +83,7 @@
       .connect()
       .then((conn) => {
         console.log("\t|inside connect()");
-        console.log("\t|Connected successfully to MongoDB!", conn.s.url.replace(/:([^:@]{1,})@/, ":****@"));
+        console.log("\t|Connected successfully to MongoDB!");
 
         let collection = client.db().collection("Requests");
         let log = Log(req.method, req.url, req.query, res.statusCode);
@@ -91,18 +99,14 @@
   };
   const util = {
     url: "localhost",
-    username: "webuser",
-    password: "letmein",
-    port: 22643,
-    database: "forum",
+    port: 27017,
+    database: connection.DATABASE,
     collections: ["logs", "posts", "users", "roles"],
     getMongoClient: getMongoClient,
     logRequest: logRequest,
     find: find,
     insertOne: insertOne,
     insertMany: insertMany,
-    getMongoClient: getMongoClient,
-    logRequest: logRequest,
     deleteMany,
     deleteOne,
   };
